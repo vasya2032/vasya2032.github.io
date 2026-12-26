@@ -1,0 +1,1627 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const webAppJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'audiologic.me',
+  url: 'https://audiologic.me/',
+  description:
+    '100% local browser audio utility built on the Web Audio API: join, trim with waveform, speed/pitch, procedural reverb, vinyl effect, BPM checker, and 16-bit PCM WAV export.',
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'Any',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
+---
+
+<Layout
+  title="audiologic.me — Local Browser Audio Utility"
+  description="100% client-side Web Audio API utility for joining, trimming, slowed + reverb, vinyl effect, BPM detection, and 16-bit WAV export directly in your browser."
+  canonicalPath="/"
+  jsonLd={webAppJsonLd}
+>
+  <!-- Compact One-Line Header -->
+  <header class="bg-[#ffffff] border-b border-[#cccccc]">
+    <div class="mx-auto max-w-2xl px-3 py-2 flex items-center justify-between gap-3 min-w-0">
+      <h1 class="text-sm font-semibold tracking-tight text-[#111111] shrink-0">
+        audiologic.me
+      </h1>
+      <div
+        id="status-bar"
+        role="status"
+        aria-live="polite"
+        class="flex items-center justify-end gap-2.5 text-xs min-w-0"
+      >
+        <span id="status-text" class="truncate text-[#555555]">Ready</span>
+        <span class="text-[#cccccc] select-none" aria-hidden="true">|</span>
+        <span id="status-wav-size" class="font-mono-num shrink-0 text-[#555555]">—</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Always-Visible Sticky Player / Export Bar -->
+  <section
+    aria-label="Playback and Export"
+    class="sticky top-0 z-10 bg-[#ffffff] border-b border-[#cccccc]"
+  >
+    <div class="mx-auto max-w-2xl px-3 py-2.5 space-y-2">
+      <div class="flex items-center gap-3">
+        <input
+          id="seek-slider"
+          type="range"
+          min="0"
+          max="0"
+          step="0.01"
+          value="0"
+          disabled
+          aria-label="Playback position"
+          class="flex-1 min-w-0 min-h-[44px] disabled:opacity-40"
+        />
+        <span id="playback-time" class="font-mono-num text-xs text-[#111111] shrink-0">
+          00:00.0 / 00:00.0
+        </span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          id="play-btn"
+          type="button"
+          disabled
+          class="min-h-[44px] px-3 text-xs font-semibold bg-[#1a1a1a] text-[#ffffff] border border-[#1a1a1a] rounded-[2px] hover:bg-[#333333] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          Play
+        </button>
+        <button
+          id="stop-btn"
+          type="button"
+          disabled
+          class="min-h-[44px] px-3 text-xs font-medium bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          Stop
+        </button>
+        <button
+          id="export-btn"
+          type="button"
+          disabled
+          class="min-h-[44px] px-3 text-xs font-semibold bg-[#0055cc] text-[#ffffff] border border-[#0055cc] rounded-[2px] hover:bg-[#0044aa] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          Export WAV
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Centered Single-Column Workspace -->
+  <main class="mx-auto max-w-2xl w-full px-3 py-3 space-y-2.5">
+    <!-- Files Block (open by default) -->
+    <details
+      id="files-details"
+      open
+      class="module-panel bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+    >
+      <summary
+        class="min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#fafafa]"
+      >
+        <span class="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+          <span class="disclosure-mark font-mono-num text-xs text-[#555555] w-3 text-center"></span>
+          <span>Files</span>
+        </span>
+        <span id="files-summary-badge" class="font-mono-num text-xs text-[#555555]">
+          0 files
+        </span>
+      </summary>
+
+      <div class="border-t border-[#cccccc] p-3 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <input
+            id="file-input"
+            type="file"
+            multiple
+            accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
+            class="sr-only peer"
+          />
+          <label
+            id="file-input-label"
+            for="file-input"
+            class="inline-flex items-center justify-center flex-1 sm:flex-none min-h-[44px] px-4 text-xs font-semibold bg-[#1a1a1a] text-[#ffffff] border border-[#1a1a1a] rounded-[2px] hover:bg-[#333333] cursor-pointer select-none peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-[#0055cc]"
+          >
+            Add Files
+          </label>
+          <button
+            id="clear-clips-btn"
+            type="button"
+            disabled
+            class="min-h-[44px] px-4 text-xs font-medium bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+
+        <div
+          id="clips-empty"
+          class="border border-dashed border-[#cccccc] bg-[#fafafa] px-3 py-2.5 text-xs text-[#555555]"
+        >
+          No files loaded.
+        </div>
+
+        <ul id="clips-list" class="hidden divide-y divide-[#cccccc] border border-[#cccccc]"></ul>
+      </div>
+    </details>
+
+    <!-- Trim (collapsed by default) -->
+    <details
+      id="trim-details"
+      class="module-panel bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+    >
+      <summary
+        class="min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#fafafa]"
+      >
+        <span class="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+          <span class="disclosure-mark font-mono-num text-xs text-[#555555] w-3 text-center"></span>
+          <span>Trim</span>
+        </span>
+        <span id="trim-summary-badge" class="font-mono-num text-xs text-[#555555]">
+          Full
+        </span>
+      </summary>
+
+      <div class="border-t border-[#cccccc] p-3 space-y-2.5">
+        <!-- Waveform Canvas with Touch Trim Pins -->
+        <div class="w-full border border-[#cccccc] bg-[#ffffff] rounded-[2px] overflow-hidden">
+          <canvas
+            id="trim-waveform"
+            aria-label="Audio waveform with start and end trim handles"
+            class="block w-full h-[120px] touch-none select-none"
+          ></canvas>
+        </div>
+
+        <div class="space-y-1">
+          <label for="trim-start-num" class="block text-xs text-[#555555]">
+            Start (s)
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              id="trim-start-range"
+              type="range"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0"
+              disabled
+              aria-label="Trim start slider"
+              class="flex-1 min-w-0 min-h-[44px] disabled:opacity-40"
+            />
+            <input
+              id="trim-start-num"
+              type="number"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0.00"
+              disabled
+              class="font-mono-num w-24 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="trim-end-num" class="block text-xs text-[#555555]">
+            End (s)
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              id="trim-end-range"
+              type="range"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0"
+              disabled
+              aria-label="Trim end slider"
+              class="flex-1 min-w-0 min-h-[44px] disabled:opacity-40"
+            />
+            <input
+              id="trim-end-num"
+              type="number"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0.00"
+              disabled
+              class="font-mono-num w-24 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+            />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#e5e5e5] flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-3 text-[#555555]">
+            <span>
+              Range: <strong id="trim-duration" class="font-mono-num text-[#111111]">0.00s</strong>
+            </span>
+            <span>
+              Output: <strong id="output-duration" class="font-mono-num text-[#111111]">0.00s</strong>
+            </span>
+          </div>
+          <button
+            id="trim-reset-btn"
+            type="button"
+            disabled
+            class="min-h-[44px] sm:min-h-[34px] px-3 text-xs bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+    </details>
+
+    <!-- BPM Checker (collapsed by default) -->
+    <details
+      id="bpm-details"
+      class="module-panel bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+    >
+      <summary
+        class="min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#fafafa]"
+      >
+        <span class="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+          <span class="disclosure-mark font-mono-num text-xs text-[#555555] w-3 text-center"></span>
+          <span>BPM Checker</span>
+        </span>
+        <span id="bpm-summary-badge" class="font-mono-num text-xs text-[#555555]">
+          —
+        </span>
+      </summary>
+
+      <div class="border-t border-[#cccccc] p-3 space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="bpm-detect-btn"
+            type="button"
+            disabled
+            class="min-h-[44px] px-3 text-xs font-medium bg-[#1a1a1a] text-[#ffffff] border border-[#1a1a1a] rounded-[2px] hover:bg-[#333333] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            Detect BPM
+          </button>
+          <button
+            id="bpm-tap-btn"
+            type="button"
+            class="min-h-[44px] px-3 text-xs font-medium bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] active:bg-[#e5e5e5] cursor-pointer"
+          >
+            Tap Tempo
+          </button>
+        </div>
+
+        <div class="border border-[#cccccc] bg-[#fafafa] p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs text-[#555555]">Base (1.00x)</div>
+              <div id="bpm-base-value" class="font-mono-num text-base font-semibold text-[#111111]">
+                —
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="bpm-half-btn"
+                type="button"
+                disabled
+                class="min-h-[44px] min-w-[44px] px-2 text-xs font-mono-num font-semibold bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                /2
+              </button>
+              <button
+                id="bpm-double-btn"
+                type="button"
+                disabled
+                class="min-h-[44px] min-w-[44px] px-2 text-xs font-mono-num font-semibold bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                x2
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-[#e5e5e5] flex items-baseline justify-between gap-2 text-xs">
+            <span class="text-[#555555]">
+              Effective (<span id="bpm-rate-label" class="font-mono-num">1.00x</span>)
+              <span id="bpm-source" class="ml-1.5 text-[#555555]"></span>
+            </span>
+            <span id="bpm-effective-value" class="font-mono-num text-sm font-semibold text-[#0055cc]">
+              —
+            </span>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Speed / Pitch & Reverb (collapsed by default) -->
+    <details
+      id="speed-reverb-details"
+      class="module-panel bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+    >
+      <summary
+        class="min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#fafafa]"
+      >
+        <span class="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+          <span class="disclosure-mark font-mono-num text-xs text-[#555555] w-3 text-center"></span>
+          <span>Speed / Pitch &amp; Reverb</span>
+        </span>
+        <span id="speed-reverb-summary-badge" class="font-mono-num text-xs text-[#555555]">
+          1.00x · Off
+        </span>
+      </summary>
+
+      <div class="border-t border-[#cccccc] p-3 space-y-3">
+        <!-- Speed / Pitch -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="rate-num" class="text-xs text-[#555555]">
+              Speed / Pitch (0.50x – 1.50x)
+            </label>
+            <span id="semitones-display" class="font-mono-num text-xs text-[#555555]">
+              0.00 st
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input
+              id="rate-range"
+              type="range"
+              min="0.50"
+              max="1.50"
+              step="0.01"
+              value="1.00"
+              aria-label="Speed and pitch"
+              class="flex-1 min-w-0 min-h-[44px]"
+            />
+            <input
+              id="rate-num"
+              type="number"
+              min="0.50"
+              max="1.50"
+              step="0.01"
+              value="1.00"
+              class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+            />
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              data-rate-preset="0.85"
+              class="rate-preset-btn min-h-[44px] px-2 text-xs font-mono-num bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] cursor-pointer"
+            >
+              0.85x Slowed
+            </button>
+            <button
+              type="button"
+              data-rate-preset="1.00"
+              class="rate-preset-btn min-h-[44px] px-2 text-xs font-mono-num bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] cursor-pointer"
+            >
+              1.00x Reset
+            </button>
+            <button
+              type="button"
+              data-rate-preset="1.15"
+              class="rate-preset-btn min-h-[44px] px-2 text-xs font-mono-num bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] cursor-pointer"
+            >
+              1.15x Sped Up
+            </button>
+          </div>
+        </div>
+
+        <!-- Reverb -->
+        <div class="pt-3 border-t border-[#cccccc] space-y-2">
+          <label class="flex items-center gap-2.5 min-h-[44px] cursor-pointer select-none">
+            <input
+              id="reverb-enabled"
+              type="checkbox"
+              class="w-4 h-4 rounded-none border border-[#cccccc]"
+            />
+            <span class="text-sm font-medium text-[#111111]">
+              Reverb
+            </span>
+          </label>
+
+          <div id="reverb-controls" class="space-y-2 opacity-40">
+            <div class="space-y-1">
+              <label for="reverb-mix-num" class="block text-xs text-[#555555]">
+                Mix (Wet %)
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  id="reverb-mix-range"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="35"
+                  disabled
+                  aria-label="Reverb mix percent"
+                  class="flex-1 min-w-0 min-h-[44px]"
+                />
+                <input
+                  id="reverb-mix-num"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="35"
+                  disabled
+                  class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="reverb-decay-num" class="block text-xs text-[#555555]">
+                Decay (s)
+              </label>
+              <div class="flex items-center gap-2">
+                <input
+                  id="reverb-decay-range"
+                  type="range"
+                  min="0.5"
+                  max="5.0"
+                  step="0.1"
+                  value="2.2"
+                  disabled
+                  aria-label="Reverb decay seconds"
+                  class="flex-1 min-w-0 min-h-[44px]"
+                />
+                <input
+                  id="reverb-decay-num"
+                  type="number"
+                  min="0.5"
+                  max="5.0"
+                  step="0.1"
+                  value="2.2"
+                  disabled
+                  class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <!-- Vinyl Effect (collapsed by default) -->
+    <details
+      id="vinyl-details"
+      class="module-panel bg-[#ffffff] border border-[#cccccc] rounded-[2px]"
+    >
+      <summary
+        class="min-h-[44px] px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-[#fafafa]"
+      >
+        <span class="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+          <span class="disclosure-mark font-mono-num text-xs text-[#555555] w-3 text-center"></span>
+          <span>Vinyl Effect</span>
+        </span>
+        <span id="vinyl-summary-badge" class="font-mono-num text-xs text-[#555555]">
+          OFF
+        </span>
+      </summary>
+
+      <div class="border-t border-[#cccccc] p-3 space-y-2">
+        <label class="flex items-center gap-2.5 min-h-[44px] cursor-pointer select-none">
+          <input
+            id="vinyl-enabled"
+            type="checkbox"
+            class="w-4 h-4 rounded-none border border-[#cccccc]"
+          />
+          <span class="text-sm font-medium text-[#111111]">
+            Enable Vinyl
+          </span>
+        </label>
+
+        <div id="vinyl-controls" class="space-y-2 opacity-40">
+          <div class="space-y-1">
+            <label for="vinyl-lp-num" class="block text-xs text-[#555555]">
+              Lowpass (Hz)
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="vinyl-lp-range"
+                type="range"
+                min="2000"
+                max="16000"
+                step="50"
+                value="7500"
+                disabled
+                aria-label="Vinyl lowpass Hz"
+                class="flex-1 min-w-0 min-h-[44px]"
+              />
+              <input
+                id="vinyl-lp-num"
+                type="number"
+                min="2000"
+                max="16000"
+                step="50"
+                value="7500"
+                disabled
+                class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="vinyl-hp-num" class="block text-xs text-[#555555]">
+              Highpass (Hz)
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="vinyl-hp-range"
+                type="range"
+                min="20"
+                max="300"
+                step="5"
+                value="85"
+                disabled
+                aria-label="Vinyl highpass Hz"
+                class="flex-1 min-w-0 min-h-[44px]"
+              />
+              <input
+                id="vinyl-hp-num"
+                type="number"
+                min="20"
+                max="300"
+                step="5"
+                value="85"
+                disabled
+                class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="vinyl-noise-num" class="block text-xs text-[#555555]">
+              Noise / Crackle (%)
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="vinyl-noise-range"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="25"
+                disabled
+                aria-label="Vinyl noise percent"
+                class="flex-1 min-w-0 min-h-[44px]"
+              />
+              <input
+                id="vinyl-noise-num"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value="25"
+                disabled
+                class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <label for="vinyl-wow-num" class="block text-xs text-[#555555]">
+              Wow / Flutter (%)
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="vinyl-wow-range"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="20"
+                disabled
+                aria-label="Vinyl wow and flutter percent"
+                class="flex-1 min-w-0 min-h-[44px]"
+              />
+              <input
+                id="vinyl-wow-num"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value="20"
+                disabled
+                class="font-mono-num w-20 min-h-[44px] px-2 text-xs text-right bg-[#ffffff] border border-[#cccccc] rounded-[2px] disabled:bg-[#f2f2f2] disabled:text-[#555555]"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    import { detectBpm, scaleBpm, TapTempo } from '../lib/audio/bpm';
+    import { playbackRateToSemitones } from '../lib/audio/effects';
+    import { AudioEngine } from '../lib/audio/engine';
+    import { concatClips, trimAudioBuffer } from '../lib/audio/processing';
+    import {
+      cloneEffectParams,
+      DEFAULT_EFFECT_PARAMS,
+      type AudioClip,
+      type BpmState,
+      type EffectParams,
+      type PlaybackSnapshot,
+      type StatusKind,
+      type TrimParams,
+    } from '../lib/audio/types';
+    import { buildExportFilename, encodeWav16Bit, formatBytes } from '../lib/audio/wavEncoder';
+    import { MIN_TRIM_GAP_SECONDS, WaveformView } from '../lib/audio/waveform';
+
+    function getEl<T extends HTMLElement>(id: string): T {
+      const el = document.getElementById(id);
+      if (!el) throw new Error(`Element #${id} not found`);
+      return el as T;
+    }
+
+    // Header / Status
+    const statusTextEl = getEl<HTMLSpanElement>('status-text');
+    const statusWavSizeEl = getEl<HTMLSpanElement>('status-wav-size');
+
+    // Sticky Player / Export
+    const playbackTimeEl = getEl<HTMLSpanElement>('playback-time');
+    const seekSliderEl = getEl<HTMLInputElement>('seek-slider');
+    const playBtn = getEl<HTMLButtonElement>('play-btn');
+    const stopBtn = getEl<HTMLButtonElement>('stop-btn');
+    const exportBtn = getEl<HTMLButtonElement>('export-btn');
+
+    // Files
+    const filesSummaryBadgeEl = getEl<HTMLSpanElement>('files-summary-badge');
+    const fileInputEl = getEl<HTMLInputElement>('file-input');
+    const fileInputLabelEl = getEl<HTMLLabelElement>('file-input-label');
+    const clearClipsBtn = getEl<HTMLButtonElement>('clear-clips-btn');
+    const clipsEmptyEl = getEl<HTMLDivElement>('clips-empty');
+    const clipsListEl = getEl<HTMLUListElement>('clips-list');
+
+    // Trim & Waveform
+    const trimDetailsEl = getEl<HTMLDetailsElement>('trim-details');
+    const trimWaveformCanvas = getEl<HTMLCanvasElement>('trim-waveform');
+    const trimSummaryBadgeEl = getEl<HTMLSpanElement>('trim-summary-badge');
+    const trimResetBtn = getEl<HTMLButtonElement>('trim-reset-btn');
+    const trimStartRange = getEl<HTMLInputElement>('trim-start-range');
+    const trimStartNum = getEl<HTMLInputElement>('trim-start-num');
+    const trimEndRange = getEl<HTMLInputElement>('trim-end-range');
+    const trimEndNum = getEl<HTMLInputElement>('trim-end-num');
+    const trimDurationEl = getEl<HTMLElement>('trim-duration');
+    const outputDurationEl = getEl<HTMLElement>('output-duration');
+
+    // BPM
+    const bpmSummaryBadgeEl = getEl<HTMLSpanElement>('bpm-summary-badge');
+    const bpmSourceEl = getEl<HTMLSpanElement>('bpm-source');
+    const bpmDetectBtn = getEl<HTMLButtonElement>('bpm-detect-btn');
+    const bpmTapBtn = getEl<HTMLButtonElement>('bpm-tap-btn');
+    const bpmHalfBtn = getEl<HTMLButtonElement>('bpm-half-btn');
+    const bpmDoubleBtn = getEl<HTMLButtonElement>('bpm-double-btn');
+    const bpmBaseValueEl = getEl<HTMLDivElement>('bpm-base-value');
+    const bpmRateLabelEl = getEl<HTMLSpanElement>('bpm-rate-label');
+    const bpmEffectiveValueEl = getEl<HTMLSpanElement>('bpm-effective-value');
+
+    // Speed / Pitch & Reverb
+    const speedReverbSummaryBadgeEl = getEl<HTMLSpanElement>('speed-reverb-summary-badge');
+    const semitonesDisplayEl = getEl<HTMLSpanElement>('semitones-display');
+    const rateRange = getEl<HTMLInputElement>('rate-range');
+    const rateNum = getEl<HTMLInputElement>('rate-num');
+    const ratePresetBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.rate-preset-btn')
+    );
+    const reverbEnabledEl = getEl<HTMLInputElement>('reverb-enabled');
+    const reverbControlsEl = getEl<HTMLDivElement>('reverb-controls');
+    const reverbMixRange = getEl<HTMLInputElement>('reverb-mix-range');
+    const reverbMixNum = getEl<HTMLInputElement>('reverb-mix-num');
+    const reverbDecayRange = getEl<HTMLInputElement>('reverb-decay-range');
+    const reverbDecayNum = getEl<HTMLInputElement>('reverb-decay-num');
+
+    // Vinyl
+    const vinylSummaryBadgeEl = getEl<HTMLSpanElement>('vinyl-summary-badge');
+    const vinylEnabledEl = getEl<HTMLInputElement>('vinyl-enabled');
+    const vinylControlsEl = getEl<HTMLDivElement>('vinyl-controls');
+    const vinylLpRange = getEl<HTMLInputElement>('vinyl-lp-range');
+    const vinylLpNum = getEl<HTMLInputElement>('vinyl-lp-num');
+    const vinylHpRange = getEl<HTMLInputElement>('vinyl-hp-range');
+    const vinylHpNum = getEl<HTMLInputElement>('vinyl-hp-num');
+    const vinylNoiseRange = getEl<HTMLInputElement>('vinyl-noise-range');
+    const vinylNoiseNum = getEl<HTMLInputElement>('vinyl-noise-num');
+    const vinylWowRange = getEl<HTMLInputElement>('vinyl-wow-range');
+    const vinylWowNum = getEl<HTMLInputElement>('vinyl-wow-num');
+
+    const reverbInputs = [reverbMixRange, reverbMixNum, reverbDecayRange, reverbDecayNum];
+    const vinylInputs = [
+      vinylLpRange,
+      vinylLpNum,
+      vinylHpRange,
+      vinylHpNum,
+      vinylNoiseRange,
+      vinylNoiseNum,
+      vinylWowRange,
+      vinylWowNum,
+    ];
+
+    // --- State ---
+    let clips: AudioClip[] = [];
+    let concatenatedBuffer: AudioBuffer | null = null;
+    let trim: TrimParams = { start: 0, end: 0 };
+    const effects: EffectParams = cloneEffectParams(DEFAULT_EFFECT_PARAMS);
+    const bpmState: BpmState = { baseBpm: null, source: null, tapCount: 0 };
+    const tapTempo = new TapTempo();
+
+    let isBusy = false;
+    let isSeeking = false;
+    let lastRenderedWavBytes: number | null = null;
+    let trimDebounceTimer: number | null = null;
+    let decayDebounceTimer: number | null = null;
+
+    // --- Formatting ---
+    function formatTimeMmSs(seconds: number): string {
+      const s = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      const whole = Math.floor(rem);
+      const tenths = Math.floor((rem - whole) * 10);
+      return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenths}`;
+    }
+
+    function formatSizeCompact(bytes: number): string {
+      if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+      if (bytes < 1024) return `${bytes} B`;
+      const kb = bytes / 1024;
+      if (kb < 1024) return `${kb.toFixed(1)} KB`;
+      return `${(kb / 1024).toFixed(1)} MB`;
+    }
+
+    function clamp(val: number, min: number, max: number): number {
+      if (!Number.isFinite(val)) return min;
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function getEffectiveMinGap(): number {
+      if (!concatenatedBuffer || concatenatedBuffer.duration <= 0) return MIN_TRIM_GAP_SECONDS;
+      return Math.min(MIN_TRIM_GAP_SECONDS, concatenatedBuffer.duration * 0.5);
+    }
+
+    function setStatus(message: string, kind: StatusKind = 'ready'): void {
+      statusTextEl.textContent = message;
+      statusTextEl.classList.remove('text-[#555555]', 'text-[#111111]', 'text-[#0055cc]', 'text-[#b00020]');
+      if (kind === 'error') {
+        statusTextEl.classList.add('text-[#b00020]');
+      } else if (kind === 'busy') {
+        statusTextEl.classList.add('text-[#0055cc]');
+      } else {
+        statusTextEl.classList.add('text-[#555555]');
+      }
+    }
+
+    function updateEstimatedWavSize(): void {
+      const trimmed = engine.getTrimmedBuffer();
+      if (!trimmed) {
+        statusWavSizeEl.textContent = '—';
+        return;
+      }
+      if (lastRenderedWavBytes !== null) {
+        statusWavSizeEl.textContent = formatSizeCompact(lastRenderedWavBytes);
+        return;
+      }
+      const sourceDur = trimmed.duration / effects.playbackRate;
+      const tail =
+        effects.reverb.enabled && effects.reverb.mix > 0
+          ? Math.min(5.0, Math.max(0.5, effects.reverb.decay))
+          : 0;
+      const estFrames = Math.ceil((sourceDur + tail) * trimmed.sampleRate);
+      const estBytes = 44 + estFrames * 2 * 2;
+      statusWavSizeEl.textContent = `est. ${formatSizeCompact(estBytes)}`;
+    }
+
+    // --- Waveform ---
+    const waveform = new WaveformView(trimWaveformCanvas, {
+      onTrimChange(startSec, endSec, isFinal) {
+        if (!concatenatedBuffer || isBusy) return;
+        trim.start = startSec;
+        trim.end = endSec;
+        syncTrimInputs(false);
+        if (isFinal) {
+          applyTrimOnly();
+        } else {
+          scheduleTrimRebuild();
+        }
+      },
+      onSeek(sourceSec) {
+        if (!concatenatedBuffer || isBusy) return;
+        const clampedSrc = clamp(sourceSec, trim.start, trim.end);
+        const outputSec = (clampedSrc - trim.start) / effects.playbackRate;
+        waveform.setPlayhead(clampedSrc);
+        void (async () => {
+          try {
+            await engine.ensureContext();
+            await engine.seek(outputSec);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Seek failed.';
+            setStatus(`Error: ${msg}`, 'error');
+          }
+        })();
+      },
+    });
+
+    trimDetailsEl.addEventListener('toggle', () => {
+      if (trimDetailsEl.open) {
+        waveform.refreshSize();
+      }
+    });
+
+    // --- Audio Engine ---
+    const engine = new AudioEngine((snapshot: PlaybackSnapshot) => {
+      if (!isSeeking) {
+        seekSliderEl.max = snapshot.duration.toFixed(2);
+        seekSliderEl.value = Math.min(snapshot.currentTime, snapshot.duration).toFixed(2);
+      }
+      playbackTimeEl.textContent = `${formatTimeMmSs(snapshot.currentTime)} / ${formatTimeMmSs(snapshot.duration)}`;
+      playBtn.textContent = snapshot.isPlaying ? 'Pause' : 'Play';
+
+      if (concatenatedBuffer) {
+        const srcPos = clamp(
+          trim.start + snapshot.currentTime * effects.playbackRate,
+          0,
+          concatenatedBuffer.duration
+        );
+        waveform.setPlayhead(srcPos);
+      } else {
+        waveform.setPlayhead(null);
+      }
+    });
+
+    // --- UI Sync ---
+    function updateControlsAvailability(): void {
+      const hasAudio = concatenatedBuffer !== null && clips.length > 0;
+      const disableAudioControls = !hasAudio || isBusy;
+
+      fileInputEl.disabled = isBusy;
+      fileInputLabelEl.classList.toggle('opacity-40', isBusy);
+      fileInputLabelEl.classList.toggle('pointer-events-none', isBusy);
+
+      clearClipsBtn.disabled = clips.length === 0 || isBusy;
+      playBtn.disabled = disableAudioControls;
+      stopBtn.disabled = disableAudioControls;
+      exportBtn.disabled = disableAudioControls;
+      seekSliderEl.disabled = disableAudioControls;
+
+      trimResetBtn.disabled = disableAudioControls;
+      trimStartRange.disabled = disableAudioControls;
+      trimStartNum.disabled = disableAudioControls;
+      trimEndRange.disabled = disableAudioControls;
+      trimEndNum.disabled = disableAudioControls;
+
+      bpmDetectBtn.disabled = disableAudioControls;
+      const hasBpm = bpmState.baseBpm !== null;
+      bpmHalfBtn.disabled = !hasBpm;
+      bpmDoubleBtn.disabled = !hasBpm;
+    }
+
+    function syncEffectDisabledStates(): void {
+      const reverbOn = effects.reverb.enabled;
+      reverbControlsEl.classList.toggle('opacity-40', !reverbOn);
+      reverbInputs.forEach((input) => {
+        input.disabled = !reverbOn;
+      });
+
+      const vinylOn = effects.vinyl.enabled;
+      vinylControlsEl.classList.toggle('opacity-40', !vinylOn);
+      vinylInputs.forEach((input) => {
+        input.disabled = !vinylOn;
+      });
+    }
+
+    function renderSummaryBadges(): void {
+      // Files badge
+      const totalDuration = concatenatedBuffer?.duration ?? 0;
+      if (clips.length === 0) {
+        filesSummaryBadgeEl.textContent = '0 files';
+      } else {
+        const unit = clips.length === 1 ? 'file' : 'files';
+        filesSummaryBadgeEl.textContent = `${clips.length} ${unit} · ${totalDuration.toFixed(1)}s`;
+      }
+
+      // Trim badge
+      if (!concatenatedBuffer) {
+        trimSummaryBadgeEl.textContent = 'Full';
+      } else {
+        const isFull =
+          trim.start <= 0.01 && Math.abs(trim.end - concatenatedBuffer.duration) <= 0.02;
+        trimSummaryBadgeEl.textContent = isFull
+          ? `Full (${concatenatedBuffer.duration.toFixed(1)}s)`
+          : `${trim.start.toFixed(1)}s – ${trim.end.toFixed(1)}s`;
+      }
+
+      // BPM badge
+      const effBpm = scaleBpm(bpmState.baseBpm, effects.playbackRate);
+      bpmSummaryBadgeEl.textContent = effBpm !== null ? `${effBpm.toFixed(1)} BPM` : '—';
+
+      // Speed / Pitch & Reverb badge
+      const rateStr = `${effects.playbackRate.toFixed(2)}x`;
+      const reverbStr = effects.reverb.enabled ? 'Reverb ON' : 'Off';
+      speedReverbSummaryBadgeEl.textContent = `${rateStr} · ${reverbStr}`;
+      const speedReverbActive =
+        Math.abs(effects.playbackRate - 1.0) >= 0.005 || effects.reverb.enabled;
+      speedReverbSummaryBadgeEl.classList.toggle('text-[#0055cc]', speedReverbActive);
+      speedReverbSummaryBadgeEl.classList.toggle('text-[#555555]', !speedReverbActive);
+
+      // Vinyl badge
+      vinylSummaryBadgeEl.textContent = effects.vinyl.enabled ? 'ON' : 'OFF';
+      vinylSummaryBadgeEl.classList.toggle('text-[#0055cc]', effects.vinyl.enabled);
+      vinylSummaryBadgeEl.classList.toggle('font-semibold', effects.vinyl.enabled);
+      vinylSummaryBadgeEl.classList.toggle('text-[#555555]', !effects.vinyl.enabled);
+    }
+
+    function renderClipsList(): void {
+      if (clips.length === 0) {
+        clipsEmptyEl.classList.remove('hidden');
+        clipsListEl.classList.add('hidden');
+        clipsListEl.innerHTML = '';
+        renderSummaryBadges();
+        return;
+      }
+
+      clipsEmptyEl.classList.add('hidden');
+      clipsListEl.classList.remove('hidden');
+      clipsListEl.innerHTML = '';
+
+      clips.forEach((clip, idx) => {
+        const li = document.createElement('li');
+        li.className = 'p-2 bg-[#ffffff] flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'min-w-0 flex-1';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'text-xs font-medium text-[#111111] truncate';
+        titleRow.title = clip.name;
+        titleRow.textContent = clip.name;
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'font-mono-num text-[11px] text-[#555555] mt-0.5';
+        const chLabel = clip.numberOfChannels === 1 ? '1ch' : `${clip.numberOfChannels}ch`;
+        metaRow.textContent = `${clip.duration.toFixed(2)}s · ${clip.sampleRate} Hz · ${chLabel} · ${formatBytes(clip.fileSize)}`;
+
+        infoDiv.appendChild(titleRow);
+        infoDiv.appendChild(metaRow);
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'flex items-center gap-1.5 shrink-0';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.textContent = 'Up';
+        upBtn.disabled = idx === 0 || isBusy;
+        upBtn.className =
+          'min-h-[44px] sm:min-h-[32px] px-2.5 text-xs bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+        upBtn.addEventListener('click', () => void moveClip(idx, -1));
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.textContent = 'Down';
+        downBtn.disabled = idx === clips.length - 1 || isBusy;
+        downBtn.className =
+          'min-h-[44px] sm:min-h-[32px] px-2.5 text-xs bg-[#ffffff] text-[#111111] border border-[#cccccc] rounded-[2px] hover:bg-[#f2f2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+        downBtn.addEventListener('click', () => void moveClip(idx, 1));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = 'Remove';
+        delBtn.disabled = isBusy;
+        delBtn.className =
+          'min-h-[44px] sm:min-h-[32px] px-2.5 text-xs bg-[#ffffff] text-[#b00020] border border-[#cccccc] rounded-[2px] hover:bg-[#fdf2f2] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer';
+        delBtn.addEventListener('click', () => void removeClip(idx));
+
+        actionsDiv.appendChild(upBtn);
+        actionsDiv.appendChild(downBtn);
+        actionsDiv.appendChild(delBtn);
+
+        li.appendChild(infoDiv);
+        li.appendChild(actionsDiv);
+        clipsListEl.appendChild(li);
+      });
+
+      renderSummaryBadges();
+    }
+
+    function syncTrimInputs(syncWaveform: boolean = true): void {
+      const maxDur = concatenatedBuffer?.duration ?? 0;
+      const maxStr = maxDur.toFixed(2);
+      trimStartRange.max = maxStr;
+      trimStartNum.max = maxStr;
+      trimEndRange.max = maxStr;
+      trimEndNum.max = maxStr;
+
+      trimStartRange.value = trim.start.toFixed(2);
+      trimStartNum.value = trim.start.toFixed(2);
+      trimEndRange.value = trim.end.toFixed(2);
+      trimEndNum.value = trim.end.toFixed(2);
+
+      const segDur = Math.max(0, trim.end - trim.start);
+      const outDur = segDur / effects.playbackRate;
+      trimDurationEl.textContent = `${segDur.toFixed(2)}s`;
+      outputDurationEl.textContent = `${outDur.toFixed(2)}s`;
+      renderSummaryBadges();
+
+      if (syncWaveform) {
+        waveform.setTrim(trim.start, trim.end);
+      }
+    }
+
+    function renderBpmUi(): void {
+      bpmRateLabelEl.textContent = `${effects.playbackRate.toFixed(2)}x`;
+      if (bpmState.baseBpm === null) {
+        bpmBaseValueEl.textContent = '—';
+        bpmEffectiveValueEl.textContent = '—';
+        bpmSourceEl.textContent =
+          bpmState.source === 'tap' && bpmState.tapCount === 1 ? '· Tap 1/8' : '';
+      } else {
+        bpmBaseValueEl.textContent = `${bpmState.baseBpm.toFixed(1)} BPM`;
+        const eff = scaleBpm(bpmState.baseBpm, effects.playbackRate);
+        bpmEffectiveValueEl.textContent = eff !== null ? `${eff.toFixed(1)} BPM` : '—';
+        if (bpmState.source === 'detect') {
+          bpmSourceEl.textContent = '· auto';
+        } else if (bpmState.source === 'tap') {
+          bpmSourceEl.textContent = `· tap ${bpmState.tapCount}/8`;
+        } else {
+          bpmSourceEl.textContent = '';
+        }
+      }
+      renderSummaryBadges();
+      updateControlsAvailability();
+    }
+
+    function renderPitchUi(): void {
+      const st = playbackRateToSemitones(effects.playbackRate);
+      const sign = st > 0.005 ? '+' : '';
+      semitonesDisplayEl.textContent = `${sign}${st.toFixed(2)} st`;
+
+      ratePresetBtns.forEach((btn) => {
+        const preset = Number(btn.dataset.ratePreset);
+        const isActive = Math.abs(preset - effects.playbackRate) < 0.005;
+        btn.classList.toggle('bg-[#1a1a1a]', isActive);
+        btn.classList.toggle('text-[#ffffff]', isActive);
+        btn.classList.toggle('border-[#1a1a1a]', isActive);
+        btn.classList.toggle('bg-[#ffffff]', !isActive);
+        btn.classList.toggle('text-[#111111]', !isActive);
+        btn.classList.toggle('border-[#cccccc]', !isActive);
+      });
+
+      renderSummaryBadges();
+    }
+
+    // --- Core Buffer Pipeline ---
+    async function rebuildConcatAndTrim(resetTrimBounds: boolean): Promise<void> {
+      lastRenderedWavBytes = null;
+
+      if (clips.length === 0) {
+        concatenatedBuffer = null;
+        trim = { start: 0, end: 0 };
+        engine.setTrimmedBuffer(null);
+        waveform.setBuffer(null, 0, 0);
+        renderClipsList();
+        syncTrimInputs();
+        updateEstimatedWavSize();
+        updateControlsAvailability();
+        return;
+      }
+
+      const ctx = await engine.ensureContext();
+      concatenatedBuffer = await concatClips(clips, ctx.sampleRate, ctx);
+      const minGap = getEffectiveMinGap();
+
+      if (resetTrimBounds || trim.end <= 0 || trim.end > concatenatedBuffer.duration) {
+        trim = { start: 0, end: concatenatedBuffer.duration };
+      } else {
+        trim.start = clamp(trim.start, 0, Math.max(0, concatenatedBuffer.duration - minGap));
+        trim.end = clamp(trim.end, trim.start + minGap, concatenatedBuffer.duration);
+      }
+
+      waveform.setBuffer(concatenatedBuffer, trim.start, trim.end);
+
+      const trimmed = trimAudioBuffer(concatenatedBuffer, trim.start, trim.end, ctx);
+      engine.setTrimmedBuffer(trimmed);
+
+      renderClipsList();
+      syncTrimInputs();
+      updateEstimatedWavSize();
+      updateControlsAvailability();
+    }
+
+    function applyTrimOnly(): void {
+      if (!concatenatedBuffer) return;
+      lastRenderedWavBytes = null;
+      void engine.ensureContext().then((ctx) => {
+        if (!concatenatedBuffer) return;
+        const trimmed = trimAudioBuffer(concatenatedBuffer, trim.start, trim.end, ctx);
+        engine.setTrimmedBuffer(trimmed);
+        syncTrimInputs();
+        updateEstimatedWavSize();
+      });
+    }
+
+    function scheduleTrimRebuild(): void {
+      if (trimDebounceTimer !== null) {
+        window.clearTimeout(trimDebounceTimer);
+      }
+      trimDebounceTimer = window.setTimeout(() => {
+        trimDebounceTimer = null;
+        applyTrimOnly();
+      }, 70);
+    }
+
+    // --- Clip List Actions ---
+    async function handleFilesSelected(fileList: FileList | null): Promise<void> {
+      if (!fileList || fileList.length === 0) return;
+
+      isBusy = true;
+      updateControlsAvailability();
+      renderClipsList();
+      setStatus(`Decoding (${fileList.length})...`, 'busy');
+
+      const files = Array.from(fileList);
+      const errors: string[] = [];
+      let addedCount = 0;
+
+      try {
+        await engine.ensureContext();
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          setStatus(`Decoding ${i + 1}/${files.length}...`, 'busy');
+          try {
+            const clip = await engine.decodeFile(file);
+            clips.push(clip);
+            addedCount++;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : `Failed to decode ${file.name}`;
+            errors.push(msg);
+          }
+        }
+
+        if (addedCount > 0) {
+          setStatus('Normalizing...', 'busy');
+          await rebuildConcatAndTrim(true);
+        }
+
+        if (errors.length > 0) {
+          setStatus(`Error: ${errors[0]}`, 'error');
+        } else if (addedCount > 0) {
+          setStatus('Ready', 'ready');
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to load audio.';
+        setStatus(`Error: ${msg}`, 'error');
+      } finally {
+        fileInputEl.value = '';
+        isBusy = false;
+        renderClipsList();
+        updateControlsAvailability();
+      }
+    }
+
+    async function moveClip(index: number, delta: number): Promise<void> {
+      const target = index + delta;
+      if (target < 0 || target >= clips.length || isBusy) return;
+
+      isBusy = true;
+      updateControlsAvailability();
+      setStatus('Joining...', 'busy');
+      try {
+        const [moved] = clips.splice(index, 1);
+        clips.splice(target, 0, moved);
+        await rebuildConcatAndTrim(true);
+        setStatus('Ready', 'ready');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Reorder failed.';
+        setStatus(`Error: ${msg}`, 'error');
+      } finally {
+        isBusy = false;
+        renderClipsList();
+        updateControlsAvailability();
+      }
+    }
+
+    async function removeClip(index: number): Promise<void> {
+      if (index < 0 || index >= clips.length || isBusy) return;
+
+      isBusy = true;
+      updateControlsAvailability();
+      setStatus('Updating...', 'busy');
+      try {
+        clips.splice(index, 1);
+        await rebuildConcatAndTrim(true);
+        if (clips.length === 0) {
+          bpmState.baseBpm = null;
+          bpmState.source = null;
+          renderBpmUi();
+        }
+        setStatus('Ready', 'ready');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to remove clip.';
+        setStatus(`Error: ${msg}`, 'error');
+      } finally {
+        isBusy = false;
+        renderClipsList();
+        updateControlsAvailability();
+      }
+    }
+
+    // --- Two-way synced slider + number helper ---
+    function bindRangeNumberPair(
+      rangeEl: HTMLInputElement,
+      numEl: HTMLInputElement,
+      min: number,
+      max: number,
+      decimals: number,
+      onValue: (value: number, isFinal: boolean) => void
+    ): void {
+      const apply = (raw: number, isFinal: boolean) => {
+        const clamped = clamp(raw, min, max);
+        const formatted = decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped));
+        rangeEl.value = formatted;
+        numEl.value = formatted;
+        onValue(clamped, isFinal);
+      };
+
+      rangeEl.addEventListener('input', () => apply(parseFloat(rangeEl.value), false));
+      rangeEl.addEventListener('change', () => apply(parseFloat(rangeEl.value), true));
+      numEl.addEventListener('input', () => {
+        const parsed = parseFloat(numEl.value);
+        if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
+          rangeEl.value = decimals > 0 ? parsed.toFixed(decimals) : String(Math.round(parsed));
+          onValue(parsed, false);
+        }
+      });
+      numEl.addEventListener('change', () => apply(parseFloat(numEl.value), true));
+    }
+
+    // --- Bind File & Clear Events ---
+    fileInputEl.addEventListener('change', () => {
+      void handleFilesSelected(fileInputEl.files);
+    });
+
+    clearClipsBtn.addEventListener('click', () => {
+      if (isBusy || clips.length === 0) return;
+      clips = [];
+      bpmState.baseBpm = null;
+      bpmState.source = null;
+      tapTempo.reset();
+      void rebuildConcatAndTrim(true).then(() => {
+        renderBpmUi();
+        setStatus('Ready', 'ready');
+      });
+    });
+
+    // --- Bind Playback & Export Events ---
+    playBtn.addEventListener('click', () => {
+      if (isBusy || !engine.getTrimmedBuffer()) return;
+      void (async () => {
+        try {
+          await engine.ensureContext();
+          if (engine.getIsPlaying()) {
+            engine.stop(false);
+            setStatus('Paused', 'ready');
+          } else {
+            await engine.play();
+            setStatus('Playing', 'ready');
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Playback failed.';
+          setStatus(`Error: ${msg}`, 'error');
+        }
+      })();
+    });
+
+    stopBtn.addEventListener('click', () => {
+      engine.stop(true);
+      setStatus('Ready', 'ready');
+    });
+
+    seekSliderEl.addEventListener('pointerdown', () => {
+      isSeeking = true;
+    });
+    seekSliderEl.addEventListener('pointerup', () => {
+      isSeeking = false;
+    });
+    seekSliderEl.addEventListener('pointercancel', () => {
+      isSeeking = false;
+    });
+    seekSliderEl.addEventListener('blur', () => {
+      isSeeking = false;
+    });
+    seekSliderEl.addEventListener('input', () => {
+      isSeeking = true;
+      const val = parseFloat(seekSliderEl.value);
+      playbackTimeEl.textContent = `${formatTimeMmSs(val)} / ${formatTimeMmSs(engine.getOutputDuration())}`;
+      if (concatenatedBuffer) {
+        waveform.setPlayhead(
+          clamp(trim.start + val * effects.playbackRate, 0, concatenatedBuffer.duration)
+        );
+      }
+    });
+    seekSliderEl.addEventListener('change', () => {
+      isSeeking = false;
+      const target = parseFloat(seekSliderEl.value);
+      void (async () => {
+        try {
+          await engine.ensureContext();
+          await engine.seek(target);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Seek failed.';
+          setStatus(`Error: ${msg}`, 'error');
+        }
+      })();
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const trimmed = engine.getTrimmedBuffer();
+      if (isBusy || !trimmed) return;
+
+      void (async () => {
+        isBusy = true;
+        updateControlsAvailability();
+        setStatus('Rendering...', 'busy');
+        try {
+          await engine.ensureContext();
+          const renderedBuffer = await engine.renderOffline(trimmed, effects);
+          setStatus('Encoding WAV...', 'busy');
+
+          const wavBlob = encodeWav16Bit(renderedBuffer);
+          lastRenderedWavBytes = wavBlob.size;
+          updateEstimatedWavSize();
+
+          const filename = buildExportFilename(clips, effects);
+          const url = URL.createObjectURL(wavBlob);
+
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+
+          window.setTimeout(() => {
+            URL.revokeObjectURL(url);
+          }, 10000);
+
+          setStatus(`Saved ${filename}`, 'ready');
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'WAV export failed.';
+          setStatus(`Error: ${msg}`, 'error');
+        } finally {
+          isBusy = false;
+          updateControlsAvailability();
+        }
+      })();
+    });
+
+    // --- Bind Trim Events ---
+    function updateTrimStart(val: number, immediate: boolean): void {
+      if (!concatenatedBuffer) return;
+      const minGap = getEffectiveMinGap();
+      const maxStart = Math.max(0, trim.end - minGap);
+      trim.start = Math.round(clamp(val, 0, maxStart) * 100) / 100;
+      syncTrimInputs(true);
+      if (immediate) applyTrimOnly();
+      else scheduleTrimRebuild();
+    }
+
+    function updateTrimEnd(val: number, immediate: boolean): void {
+      if (!concatenatedBuffer) return;
+      const minGap = getEffectiveMinGap();
+      const minEnd = Math.min(concatenatedBuffer.duration, trim.start + minGap);
+      trim.end = Math.round(clamp(val, minEnd, concatenatedBuffer.duration) * 100) / 100;
+      syncTrimInputs(true);
+      if (immediate) applyTrimOnly();
+      else scheduleTrimRebuild();
+    }
+
+    trimStartRange.addEventListener('input', () => updateTrimStart(parseFloat(trimStartRange.value), false));
+    trimStartRange.addEventListener('change', () => updateTrimStart(parseFloat(trimStartRange.value), true));
+    trimStartNum.addEventListener('input', () => {
+      if (!concatenatedBuffer) return;
+      const parsed = parseFloat(trimStartNum.value);
+      const minGap = getEffectiveMinGap();
+      if (Number.isFinite(parsed) && parsed >= 0 && parsed <= Math.max(0, trim.end - minGap)) {
+        trim.start = Math.round(parsed * 100) / 100;
+        trimStartRange.value = trim.start.toFixed(2);
+        const segDur = Math.max(0, trim.end - trim.start);
+        trimDurationEl.textContent = `${segDur.toFixed(2)}s`;
+        outputDurationEl.textContent = `${(segDur / effects.playbackRate).toFixed(2)}s`;
+        renderSummaryBadges();
+        waveform.setTrim(trim.start, trim.end);
+        scheduleTrimRebuild();
+      }
+    });
+    trimStartNum.addEventListener('change', () => updateTrimStart(parseFloat(trimStartNum.value), true));
+
+    trimEndRange.addEventListener('input', () => updateTrimEnd(parseFloat(trimEndRange.value), false));
+    trimEndRange.addEventListener('change', () => updateTrimEnd(parseFloat(trimEndRange.value), true));
+    trimEndNum.addEventListener('input', () => {
+      if (!concatenatedBuffer) return;
+      const parsed = parseFloat(trimEndNum.value);
+      const minGap = getEffectiveMinGap();
+      const minEnd = Math.min(concatenatedBuffer.duration, trim.start + minGap);
+      if (Number.isFinite(parsed) && parsed >= minEnd && parsed <= concatenatedBuffer.duration) {
+        trim.end = Math.round(parsed * 100) / 100;
+        trimEndRange.value = trim.end.toFixed(2);
+        const segDur = Math.max(0, trim.end - trim.start);
+        trimDurationEl.textContent = `${segDur.toFixed(2)}s`;
+        outputDurationEl.textContent = `${(segDur / effects.playbackRate).toFixed(2)}s`;
+        renderSummaryBadges();
+        waveform.setTrim(trim.start, trim.end);
+        scheduleTrimRebuild();
+      }
+    });
+    trimEndNum.addEventListener('change', () => updateTrimEnd(parseFloat(trimEndNum.value), true));
+
+    trimResetBtn.addEventListener('click', () => {
+      if (!concatenatedBuffer || isBusy) return;
+      trim = { start: 0, end: concatenatedBuffer.duration };
+      syncTrimInputs(true);
+      applyTrimOnly();
+      setStatus('Ready', 'ready');
+    });
+
+    // --- Bind Pitch / Speed Events ---
+    function setPlaybackRate(rate: number): void {
+      const clamped = Math.round(clamp(rate, 0.5, 1.5) * 100) / 100;
+      effects.playbackRate = clamped;
+      rateRange.value = clamped.toFixed(2);
+      rateNum.value = clamped.toFixed(2);
+      lastRenderedWavBytes = null;
+
+      engine.updateEffects(effects, false);
+      renderPitchUi();
+      renderBpmUi();
+      syncTrimInputs(false);
+      updateEstimatedWavSize();
+    }
+
+    bindRangeNumberPair(rateRange, rateNum, 0.5, 1.5, 2, (val) => {
+      setPlaybackRate(val);
+    });
+
+    ratePresetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = parseFloat(btn.dataset.ratePreset ?? '1.00');
+        setPlaybackRate(preset);
+      });
+    });
+
+    // --- Bind Reverb Events ---
+    reverbEnabledEl.addEventListener('change', () => {
+      effects.reverb.enabled = reverbEnabledEl.checked;
+      lastRenderedWavBytes = null;
+      syncEffectDisabledStates();
+      engine.updateEffects(effects, false);
+      renderSummaryBadges();
+      updateEstimatedWavSize();
+    });
+
+    bindRangeNumberPair(reverbMixRange, reverbMixNum, 0, 100, 0, (val) => {
+      effects.reverb.mix = Math.round(val);
+      lastRenderedWavBytes = null;
+      engine.updateEffects(effects, false);
+      updateEstimatedWavSize();
+    });
+
+    bindRangeNumberPair(reverbDecayRange, reverbDecayNum, 0.5, 5.0, 1, (val, isFinal) => {
+      effects.reverb.decay = Math.round(val * 10) / 10;
+      lastRenderedWavBytes = null;
+      updateEstimatedWavSize();
+
+      if (decayDebounceTimer !== null) {
+        window.clearTimeout(decayDebounceTimer);
+        decayDebounceTimer = null;
+      }
+      if (isFinal) {
+        engine.updateEffects(effects, true);
+      } else {
+        decayDebounceTimer = window.setTimeout(() => {
+          decayDebounceTimer = null;
+          engine.updateEffects(effects, true);
+        }, 90);
+      }
+    });
+
+    // --- Bind Vinyl Events ---
+    vinylEnabledEl.addEventListener('change', () => {
+      effects.vinyl.enabled = vinylEnabledEl.checked;
+      lastRenderedWavBytes = null;
+      syncEffectDisabledStates();
+      engine.updateEffects(effects, false);
+      renderSummaryBadges();
+    });
+
+    bindRangeNumberPair(vinylLpRange, vinylLpNum, 2000, 16000, 0, (val) => {
+      effects.vinyl.lowpassHz = Math.round(val);
+      lastRenderedWavBytes = null;
+      engine.updateEffects(effects, false);
+    });
+
+    bindRangeNumberPair(vinylHpRange, vinylHpNum, 20, 300, 0, (val) => {
+      effects.vinyl.highpassHz = Math.round(val);
+      lastRenderedWavBytes = null;
+      engine.updateEffects(effects, false);
+    });
+
+    bindRangeNumberPair(vinylNoiseRange, vinylNoiseNum, 0, 100, 0, (val) => {
+      effects.vinyl.noiseLevel = Math.round(val);
+      lastRenderedWavBytes = null;
+      engine.updateEffects(effects, false);
+    });
+
+    bindRangeNumberPair(vinylWowRange, vinylWowNum, 0, 100, 0, (val) => {
+      effects.vinyl.wowFlutter = Math.round(val);
+      lastRenderedWavBytes = null;
+      engine.updateEffects(effects, false);
+    });
+
+    // --- Bind BPM Checker Events ---
+    bpmDetectBtn.addEventListener('click', () => {
+      const trimmed = engine.getTrimmedBuffer();
+      const targetBuffer =
+        trimmed && trimmed.duration >= 3
+          ? trimmed
+          : (concatenatedBuffer ?? clips[0]?.buffer ?? trimmed ?? null);
+      if (isBusy || !targetBuffer) return;
+
+      void (async () => {
+        isBusy = true;
+        updateControlsAvailability();
+        setStatus('Detecting BPM...', 'busy');
+        try {
+          await engine.ensureContext();
+          const detected = await detectBpm(targetBuffer);
+          bpmState.baseBpm = detected;
+          bpmState.source = 'detect';
+          bpmState.tapCount = 0;
+          renderBpmUi();
+          setStatus(`BPM: ${detected.toFixed(1)}`, 'ready');
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'BPM detection failed.';
+          setStatus(`Error: ${msg}`, 'error');
+        } finally {
+          isBusy = false;
+          updateControlsAvailability();
+        }
+      })();
+    });
+
+    bpmTapBtn.addEventListener('click', () => {
+      const res = tapTempo.tap();
+      bpmState.source = 'tap';
+      bpmState.tapCount = res.count;
+      if (res.bpm !== null) {
+        bpmState.baseBpm = res.bpm;
+      }
+      renderBpmUi();
+    });
+
+    bpmHalfBtn.addEventListener('click', () => {
+      if (bpmState.baseBpm === null) return;
+      bpmState.baseBpm = Math.round((bpmState.baseBpm / 2) * 10) / 10;
+      renderBpmUi();
+    });
+
+    bpmDoubleBtn.addEventListener('click', () => {
+      if (bpmState.baseBpm === null) return;
+      bpmState.baseBpm = Math.round(bpmState.baseBpm * 2 * 10) / 10;
+      renderBpmUi();
+    });
+
+    // --- Initial UI Render ---
+    syncEffectDisabledStates();
+    renderPitchUi();
+    renderBpmUi();
+    syncTrimInputs(true);
+    renderSummaryBadges();
+    updateControlsAvailability();
+    updateEstimatedWavSize();
+  </script>
+</Layout>

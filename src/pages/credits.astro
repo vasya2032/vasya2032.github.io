@@ -1,0 +1,245 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+interface DependencyCredit {
+  pkg: string;
+  version: string;
+  license: string;
+  licenseFile: string;
+  purpose: string;
+  url: string;
+  note?: string;
+}
+
+const directDependencies: DependencyCredit[] = [
+  {
+    pkg: 'astro',
+    version: '5.18.2',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Static site generator & build pipeline',
+    url: 'https://astro.build',
+  },
+  {
+    pkg: '@astrojs/sitemap',
+    version: '3.7.8',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Static XML sitemap generation',
+    url: 'https://docs.astro.build/en/guides/integrations-guide/sitemap/',
+  },
+  {
+    pkg: 'tailwindcss',
+    version: '4.3.5',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Utility CSS styling',
+    url: 'https://tailwindcss.com',
+  },
+  {
+    pkg: '@tailwindcss/vite',
+    version: '4.3.5',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Tailwind CSS Vite plugin',
+    url: 'https://tailwindcss.com',
+  },
+  {
+    pkg: 'web-audio-beat-detector',
+    version: '8.2.39',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Client-side BPM detection (runtime)',
+    url: 'https://github.com/chrisguttandin/web-audio-beat-detector',
+  },
+  {
+    pkg: '@astrojs/check',
+    version: '0.9.12',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Astro & TypeScript diagnostics (dev)',
+    url: 'https://github.com/withastro/astro/tree/main/packages/language-tools/astro-check',
+  },
+  {
+    pkg: 'typescript',
+    version: '5.9.3',
+    license: 'Apache-2.0',
+    licenseFile: 'LICENSE.txt',
+    purpose: 'Static type checking (dev)',
+    url: 'https://www.typescriptlang.org/',
+    note: 'Apache-2.0 (non-MIT)',
+  },
+];
+
+const bundledRuntimeDependencies: DependencyCredit[] = [
+  {
+    pkg: 'standardized-audio-context',
+    version: '25.3.77',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Cross-browser Web Audio wrapper (via web-audio-beat-detector)',
+    url: 'https://github.com/chrisguttandin/standardized-audio-context',
+  },
+  {
+    pkg: 'web-audio-beat-detector-broker',
+    version: '5.0.16',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Worker broker for beat detector (via web-audio-beat-detector)',
+    url: 'https://github.com/chrisguttandin/web-audio-beat-detector-broker',
+  },
+  {
+    pkg: 'web-audio-beat-detector-worker',
+    version: '6.0.14',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'Worker beat analysis (via web-audio-beat-detector)',
+    url: 'https://github.com/chrisguttandin/web-audio-beat-detector-worker',
+  },
+  {
+    pkg: 'tslib',
+    version: '2.9.1',
+    license: '0BSD',
+    licenseFile: 'LICENSE.txt',
+    purpose: 'TypeScript runtime helpers (via web-audio-beat-detector)',
+    url: 'https://github.com/Microsoft/tslib',
+    note: '0BSD (non-MIT)',
+  },
+  {
+    pkg: '@babel/runtime',
+    version: '7.29.20',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    purpose: 'JS runtime helpers (via web-audio-beat-detector)',
+    url: 'https://babel.dev/docs/en/next/babel-runtime',
+  },
+];
+---
+
+<Layout
+  title="Credits & Licenses — audiologic.me"
+  description="Open-source dependencies, versions, and verified software licenses used by audiologic.me."
+  canonicalPath="/credits/"
+>
+  <header class="bg-[#ffffff] border-b border-[#cccccc]">
+    <div class="mx-auto max-w-2xl px-3 py-2 flex items-center justify-between gap-3">
+      <a
+        href="/"
+        class="text-xs font-medium text-[#0055cc] hover:underline underline-offset-2 min-h-[36px] inline-flex items-center"
+      >
+        &larr; Back to audiologic.me
+      </a>
+      <span class="font-mono-num text-xs text-[#555555]">Credits &amp; Licenses</span>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-2xl w-full px-3 py-4 space-y-3">
+    <section class="bg-[#ffffff] border border-[#cccccc] rounded-[2px] p-3 space-y-2">
+      <h1 class="text-sm font-semibold text-[#111111]">Credits &amp; Licenses</h1>
+      <p class="text-xs text-[#555555] leading-relaxed">
+        All package versions and license identifiers below were verified directly against
+        <code class="font-mono-num text-[#111111]">node_modules/&lt;pkg&gt;/package.json</code>
+        and their bundled <code class="font-mono-num text-[#111111]">LICENSE</code> /
+        <code class="font-mono-num text-[#111111]">LICENSE.txt</code> files. Core DSP (trimming,
+        concatenation, procedural reverb IR, vinyl filtering/noise/wow-flutter, and 16-bit PCM WAV
+        encoding) is implemented natively with the browser Web Audio API.
+      </p>
+      <p class="text-xs text-[#555555] leading-relaxed">
+        Non-MIT licenses verified: <strong class="font-mono-num text-[#111111]">typescript</strong>
+        (<span class="font-mono-num">Apache-2.0</span>, dev only) and
+        <strong class="font-mono-num text-[#111111]">tslib</strong>
+        (<span class="font-mono-num">0BSD</span>, permissive). No missing
+        <code class="font-mono-num text-[#111111]">LICENSE</code> files were found among direct or
+        client-bundled packages.
+      </p>
+    </section>
+
+    <section class="bg-[#ffffff] border border-[#cccccc] rounded-[2px] p-3 space-y-2">
+      <h2 class="text-xs font-semibold uppercase tracking-wide text-[#555555]">
+        Direct Dependencies (package.json)
+      </h2>
+      <div class="overflow-x-auto border border-[#cccccc]">
+        <table class="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr class="bg-[#f2f2f2] border-b border-[#cccccc] text-[#111111]">
+              <th class="px-2.5 py-2 font-semibold">Package</th>
+              <th class="px-2.5 py-2 font-semibold">Version</th>
+              <th class="px-2.5 py-2 font-semibold">License</th>
+              <th class="px-2.5 py-2 font-semibold">Purpose</th>
+              <th class="px-2.5 py-2 font-semibold">Source / Link</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#cccccc]">
+            {directDependencies.map((dep) => (
+              <tr class="bg-[#ffffff]">
+                <td class="px-2.5 py-2 font-mono-num text-[#111111] whitespace-nowrap">{dep.pkg}</td>
+                <td class="px-2.5 py-2 font-mono-num text-[#555555] whitespace-nowrap">{dep.version}</td>
+                <td class="px-2.5 py-2 font-mono-num whitespace-nowrap">
+                  <span class={dep.note ? 'text-[#0055cc] font-semibold' : 'text-[#111111]'}>
+                    {dep.license}
+                  </span>
+                  <span class="block text-[10px] text-[#555555]">{dep.licenseFile}</span>
+                </td>
+                <td class="px-2.5 py-2 text-[#111111]">{dep.purpose}</td>
+                <td class="px-2.5 py-2 whitespace-nowrap">
+                  <a
+                    href={dep.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[#0055cc] underline underline-offset-2"
+                  >
+                    Link
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bg-[#ffffff] border border-[#cccccc] rounded-[2px] p-3 space-y-2">
+      <h2 class="text-xs font-semibold uppercase tracking-wide text-[#555555]">
+        Bundled Client Runtime Dependencies
+      </h2>
+      <div class="overflow-x-auto border border-[#cccccc]">
+        <table class="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr class="bg-[#f2f2f2] border-b border-[#cccccc] text-[#111111]">
+              <th class="px-2.5 py-2 font-semibold">Package</th>
+              <th class="px-2.5 py-2 font-semibold">Version</th>
+              <th class="px-2.5 py-2 font-semibold">License</th>
+              <th class="px-2.5 py-2 font-semibold">Purpose</th>
+              <th class="px-2.5 py-2 font-semibold">Source / Link</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#cccccc]">
+            {bundledRuntimeDependencies.map((dep) => (
+              <tr class="bg-[#ffffff]">
+                <td class="px-2.5 py-2 font-mono-num text-[#111111] whitespace-nowrap">{dep.pkg}</td>
+                <td class="px-2.5 py-2 font-mono-num text-[#555555] whitespace-nowrap">{dep.version}</td>
+                <td class="px-2.5 py-2 font-mono-num whitespace-nowrap">
+                  <span class={dep.note ? 'text-[#0055cc] font-semibold' : 'text-[#111111]'}>
+                    {dep.license}
+                  </span>
+                  <span class="block text-[10px] text-[#555555]">{dep.licenseFile}</span>
+                </td>
+                <td class="px-2.5 py-2 text-[#111111]">{dep.purpose}</td>
+                <td class="px-2.5 py-2 whitespace-nowrap">
+                  <a
+                    href={dep.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[#0055cc] underline underline-offset-2"
+                  >
+                    Link
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</Layout>

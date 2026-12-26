@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    background-color: #f2f2f2;
+    color: #111111;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+
+  input[type="range"] {
+    accent-color: #0055cc;
+    cursor: pointer;
+  }
+
+  input[type="range"]:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="checkbox"] {
+    accent-color: #0055cc;
+    cursor: pointer;
+  }
+}
+
+.font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <details> / <summary> strict utilitarian disclosure */
+details.module-panel > summary {
+  list-style: none;
+}
+
+details.module-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.module-panel > summary .disclosure-mark::before {
+  content: "+";
+}
+
+details.module-panel[open] > summary .disclosure-mark::before {
+  content: "-";
+}

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://audiologic.me/sitemap-index.xml

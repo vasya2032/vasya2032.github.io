@@ -1,0 +1,66 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const { title, description, canonicalPath = '/', jsonLd } = Astro.props;
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://audiologic.me';
+const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
+const canonicalUrl = `${siteOrigin}${normalizedPath}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="audiologic.me" />
+    <meta name="twitter:card" content="summary" />
+
+    {jsonLd && (
+      <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+  </head>
+  <body class="bg-[#f2f2f2] text-[#111111] antialiased min-h-screen flex flex-col">
+    <div class="flex-1 flex flex-col">
+      <slot />
+    </div>
+
+    <footer class="mt-6 border-t border-[#cccccc] bg-[#ffffff]">
+      <div class="mx-auto max-w-2xl px-3 py-2.5 text-xs text-[#555555] flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span>
+          Created by{' '}
+          <a
+            href="https://ramazanov.cz"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[#111111] underline underline-offset-2 hover:text-[#0055cc]"
+          >
+            Bekzhan Ramazanov
+          </a>
+          {' · '}
+          <a
+            href="/credits/"
+            class="text-[#111111] underline underline-offset-2 hover:text-[#0055cc]"
+          >
+            Credits &amp; Licenses
+          </a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>
